@@ -1,0 +1,97 @@
+DATA CLEANING LOG: Manitoba Wait Times Scorecard
+Author: Adebimpe Kayode
+Last updated: 11-29-2026
+
+1. SOURCE
+- CIHI, Wait Times for Priority Procedures in Canada, data tables (2008 to 2025)
+- Page: https://www.cihi.ca/en/access-data-and-reports/data-tables
+- File: wait-times-priority-procedures-in-canada-2008-2025-data-tables-en.xlsx
+- Workbook sheets: Instructions, Table 1 (data), Methodology notes, Contact information
+- Downloaded: 11-18-2026
+- Raw rows: 20,500 (plus header), 8 columns: reporting_level, province, region, indicator, metric, data_year, unit, indicator_result
+- Credit: data belongs to CIHI; analysis and views are mine.
+
+2. TOOLS
+- Excel: file prep, export, scorecard
+- SQLite via DB Browser for SQLite: cleaning and analysis
+- Tableau Public (web authoring): dashboard
+- GitHub: publishing
+
+3. PIPELINE (IN ORDER)
+1. Saved a working copy of the CIHI workbook; original left untouched.
+2. Deleted footnote rows below the data; renamed headers to lowercase with underscores.
+3. Exported Table 1 to CSV (UTF-8) and imported into SQLite as wait_times_raw.
+4. Built wait_times_clean (sql/01_clean.sql): trimmed text, converted n/a to NULL, converted results to numbers, removed stray quotes, kept plain-year periods only.
+5. Ran analysis queries (sql/02 to 06).
+6. Built tableau_waits (sql/07): Manitoba, Saskatchewan, Alberta and Canada; 10 procedures; non-blank results only. Exported to CSV.
+7. Built five charts and one dashboard in Tableau Public.
+8. Built the Excel scorecard (SUMIFS formulas on the exported data).
+
+4. ISSUES FOUND AND FIXES
+Issue 1: Volume values truncated on import
+- Symptom: stray quote characters in 2,217 indicator_result values; Alberta cataract volume (2008) showed as 8.
+- Cause: thousands separators in Excel split values at the comma during CSV import.
+- Why checks missed it at first: a character check passed because the lost digits were gone, not wrong. It was caught by comparing against the source workbook.
+- Fix: removed number formatting before export and re-imported. The SQL also strips quotes as a safeguard. Dropped and rebuilt the clean table.
+- Verification: 0 quote characters remain; Alberta cataract volume 2008 = 8662 and Manitoba = 4215, matching the source.
+
+Issue 2: "n/a" stored as text
+- Converted to blank (NULL) so results are numeric. n/a is treated as missing, not zero.
+
+Issue 3: Unit labels
+- Benchmark values run 4.0 to 100.0, so they are percentages, although the unit column says "Proportion". Relabelled as Percent in the Tableau export.
+- Hip fracture waits are in hours; all others are in days. Not compared with each other.
+
+Issue 4: Tableau read data_year as a date
+- Symptom: every year showed as 1999 and bars stacked.
+- Fix: changed Data Year to a text field.
+
+5. SCOPE DECISIONS
+- Kept only plain-year periods (April to September). Excluded FY and Q3Q4 rows so periods are comparable.
+- Used Provincial and National rows only; regional rows excluded to avoid double counting.
+- Hip fracture: used "Hip Fracture Repair" (2008 to 2025). Excluded "Hip Fracture Repair/Emergency and Inpatient" because it ends at 2024Q3Q4 and has no Manitoba data for 2019 or 2025.
+- Comparison years: 2019 (pre-pandemic baseline) vs 2025 (latest).
+- Peers: Saskatchewan and Alberta, plus the Canada national row, chosen before viewing results.
+- Manitoba procedures complete in both years: 10. Bladder, colorectal and prostate cancer surgery excluded (missing a year).
+- Benchmark analysis covers 5 procedures: Cataract, Hip Fracture Repair, Hip Replacement, Knee Replacement, Radiation Therapy. No pass/fail cutoff used; the percentage is shown as CIHI reports it. Changes are in percentage points.
+- Tail gap = 90th percentile minus median. 1.5x Canada in the Excel scorecard is a display threshold, not an official standard.
+- Headline volume comparison is 2019 vs 2025; year-over-year change is noisy and not used.
+
+6. VALIDATION CHECKS
+- Raw row count = 20,500.
+- No quote characters remain in raw results.
+- Non-numeric check on results: passed after quote removal.
+- Spot check against source workbook: Alberta cataract volume 2008 = 8662, Manitoba = 4215.
+- Clean table: 15,124 rows, 3,748 blank results. Benchmark range 4.0 to 100.0.
+- Manitoba waits table: 20 rows; 90th percentile at or above the median in every row; no blanks.
+- Peer waits query: 20 rows, no blanks across all four jurisdictions.
+- Tableau values checked against SQL (CT 60 vs 15, MRI 151, knee 286, MRI 90th percentile 133 to 360, benchmark knee 46 to 31, hip fracture hours).
+- Excel SUMIFS values checked against SQL (medians, 90th percentiles, Canada medians, benchmark, volume).
+- Dashboard text checked against SQL results. Correction made: hip replacement volume growth is 40.5%, shown as 40% (was 41%).
+
+7. ROW COUNTS
+- Raw table: 20,500
+- Clean table (plain years only): 15,124 (3,748 blank)
+- Tableau export (tableau_waits): 2,245 rows; 10 procedures; 4 jurisdictions
+- n/a values in raw table: % meeting benchmark 548 of 3,178; 50th percentile 1,282 of 5,774; 90th percentile 1,284 of 5,774; volume 1,178 of 5,774
+
+8. KNOWN LIMITATIONS
+- About 17 to 22% of source rows are n/a, so some comparisons are not possible.
+- Wait times cover April to September only, which CIHI describes as representative of the full year.
+- Differences between provinces may reflect how each reports its data, not only real differences in care.
+- Manitoba CT and MRI volumes show one-year breaks (MRI 2022, CT 2023). The CIHI tables do not explain them. Volume is shown with a caveat and not compared across provinces.
+- Wait times for CT and MRI begin in 2011, so trend charts start there.
+- Manitoba counts for breast and lung cancer surgery are small and vary a lot between years.
+- Bladder, colorectal and prostate cancer surgery excluded: Manitoba data is missing for one of the comparison years. CIHI's 2022 release also notes Manitoba data was unavailable for these.
+
+9. OPEN ITEMS
+- CIHI's data includes 44 "% meeting benchmark" rows for CABG even though its notes list no benchmark for it. Manitoba has none in 2019 or 2025, so CABG is excluded from the benchmark analysis. Not investigated further.
+- Cause of the Manitoba CT and MRI volume drops is unknown.
+- CIHI methodology notes sheet (in the data workbook) reviewed: yes
+- CIHI methodology slide deck (separate PPTX): not reviewed
+
+10. FILES
+- sql/: 01_clean through 07_tableau_export
+- excel/manitoba_wait_times_scorecard.xlsx
+- docs/data_cleaning_log.md
+- Dashboard: https://public.tableau.com/app/profile/adebimpe.kayode/viz/ManitobaWaitTimesScorecard/ManitobaWaitTimesScorecard
