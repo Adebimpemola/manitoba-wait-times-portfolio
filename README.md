@@ -5,7 +5,7 @@
 
 **Tools:** SQL (SQLite), Tableau Public, Excel
 
-![Dashboard](dashboard.png)
+![Dashboard](Dashboard.png)
 
 ## Data
 Canadian Institute for Health Information (CIHI), Wait Times for Priority Procedures in Canada, data tables 2008 to 2025: https://www.cihi.ca/en/access-data-and-reports/data-tables
@@ -39,4 +39,4 @@ Every chart and scorecard value was checked against the SQL output.
 - 01_clean.sql to 07_tableau_export.sql: numbered scripts, run in order
 - data_cleaning_log.txt: cleaning steps and decisions
 - manitoba_wait_times_scorecard.xlsx: Excel scorecard
-- dashboard.png: screenshot of the full dashboard
+- Dashboard.png: screenshot of the full dashboard
