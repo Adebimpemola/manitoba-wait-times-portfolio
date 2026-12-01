@@ -20,7 +20,7 @@ Analysis and views are mine, not CIHI's. The raw data is not included here; down
 - Manitoba's reported CT and MRI volumes fall sharply (MRI in 2022, CT in 2023). CIHI's tables do not explain why, so I did not compare these volumes across provinces.
 
 ## Method
-1. Prepared the CIHI table in Excel and imported it into SQLite. Found and fixed truncated volume values caused by thousands separators, and verified the fix against the source (see docs/data_cleaning_log.txt).
+1. Prepared the CIHI table in Excel and imported it into SQLite. Found and fixed truncated volume values caused by thousands separators, and verified the fix against the source (see data_cleaning_log.txt).
 2. Cleaned and analyzed the data with SQL (the numbered .sql files): waits, tail gap (90th percentile minus median), peer comparison, volume change and benchmark.
 3. Built a five-chart Tableau Public dashboard.
 4. Built an Excel scorecard with SUMIFS formulas and conditional formatting (.xlsx file).
